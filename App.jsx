@@ -1,12 +1,11 @@
+import './App.css';
 import WeatherApp from "./WeatherApp"
+
 function App() {
   return (
-    <>
-    <div>
-      <WeatherApp/>
-  
- </div>
-    </>
+    <div className="app-shell">
+      <WeatherApp />
+    </div>
   )
 }
 

@@ -1,67 +1,71 @@
-import TextField from '@mui/material/TextField';
-import Button from '@mui/material/Button';
 import { useState } from 'react';
-import { red } from '@mui/material/colors';
 export default function SearchBox({UpdateInfo}){
-  let [city , setCity] = useState(" ");
+  let [city , setCity] = useState("");
   let [error , setError] = useState(false);
-const API_URL = "https://api.openweathermap.org/data/2.5/weather";
-const API_KEY = "a175a1e94a03e154cb26ae2dd2e006df";
+  const API_URL = "https://api.openweathermap.org/data/2.5/weather";
+  const API_KEY = "a175a1e94a03e154cb26ae2dd2e006df";
 
-let getWeatherInfo = async () =>{
-  try{
-  let respons = await fetch(`${API_URL}?q=${city}&appid=${API_KEY}&units=metric`);
-  let jsonRespons = await respons.json();
-  let result = {
-    city :city,
-    temp: jsonRespons.main.temp,
-    tempMin: jsonRespons.main.temp_min,
-    tempMax: jsonRespons.main.temp_max,
-    humidity :jsonRespons.main.humidity,
-    feelslike :jsonRespons.main.feelslike,
-    weather : jsonRespons.weather[0].description,
-  
+  let getWeatherInfo = async () =>{
+    if (!city.trim()) {
+      throw new Error("City name is required");
+    }
+
+    let respons = await fetch(`${API_URL}?q=${encodeURIComponent(city)}&appid=${API_KEY}&units=metric`);
+    if (!respons.ok) {
+      throw new Error("Location not found");
+    }
+
+    let jsonRespons = await respons.json();
+    return {
+      city: jsonRespons.name,
+      country: jsonRespons.sys?.country ?? "",
+      timezone: jsonRespons.timezone,
+      temp: jsonRespons.main.temp,
+      tempMin: jsonRespons.main.temp_min,
+      tempMax: jsonRespons.main.temp_max,
+      humidity: jsonRespons.main.humidity,
+      windSpeed: jsonRespons.wind.speed,
+      visibility: jsonRespons.visibility,
+      sunrise: jsonRespons.sys.sunrise,
+      sunset: jsonRespons.sys.sunset,
+      feelslike: jsonRespons.main.feels_like,
+      weather: jsonRespons.weather[0].description,
+      icon: jsonRespons.weather[0].icon,
+    };
   };
-  console.log(result);
-  return result;
-  } catch(err){
-    throw   err;
+
+  let handleChange = (evt) =>{
+    setCity(evt.target.value);
   }
-};
 
-let handleChange = (evt) =>{
-  setCity(evt.target.value);
-}
-
-let handleSubmit = async (evt) =>{
-  try{
+  let handleSubmit = async (evt) =>{
     evt.preventDefault();
-    console.log(city);
-    setCity(" ");
-    let newInfo = await getWeatherInfo();
-    UpdateInfo(newInfo);
-  }catch(err){
-    setError(true);
 
-  }
- 
-};
+    try{
+      let newInfo = await getWeatherInfo();
+      UpdateInfo(newInfo);
+      setCity("");
+      setError(false);
+    }catch(err){
+      setError(true);
+    }
+  };
 
   return (
-    <div>
-      <h3>search for the  weather</h3>
-      <form onSubmit={handleSubmit}>
-      <TextField id="city" 
-      label="city name" 
-      variant="outlined" 
-      value={city }
-      onChange={handleChange} />
-      <br />
-      <br />
-     
-      <Button variant="contained" type="submit">Search</Button>
-      {error && <p style= {{color:"red"}}>No search place exists!</p>}
+    <div className="search-box">
+      <h3 className="search-title">Search for Weather</h3>
+      <form className="search-form" onSubmit={handleSubmit}>
+        <input
+          id="city"
+          type="text"
+          placeholder="Enter city name"
+          value={city}
+          onChange={handleChange}
+          className="search-input"
+        />
+        <button type="submit" className="search-button">Search</button>
       </form>
+      {error && <p className="search-error">City not found. Try another location.</p>}
     </div>
   )
 }
